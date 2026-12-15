@@ -88,4 +88,61 @@ class UnityRunnerRunTypePropertiesProcessorTest {
         val hasInvalidBuildProfile = invalidProperties.any { it.propertyName == UnityConstants.PARAM_BUILD_PROFILE }
         Assert.assertEquals(hasInvalidBuildProfile, expectsInvalidProperty)
     }
+
+    @DataProvider
+    fun buildProfileOutputValidationData(): Array<Array<Any?>> {
+        val profile = "Assets/Settings/Build Profiles/Android.asset"
+        return arrayOf(
+            // no build profile: the player output path is not enforced
+            arrayOf<Any?>(mutableMapOf<String, String>(), false),
+            arrayOf<Any?>(mutableMapOf(UnityConstants.PARAM_BUILD_PROFILE to ""), false),
+            // build profile without anything that makes Unity build
+            arrayOf<Any?>(mutableMapOf(UnityConstants.PARAM_BUILD_PROFILE to profile), true),
+            arrayOf<Any?>(
+                mutableMapOf(
+                    UnityConstants.PARAM_BUILD_PROFILE to profile,
+                    UnityConstants.PARAM_BUILD_PLAYER_PATH to "   ",
+                    UnityConstants.PARAM_EXECUTE_METHOD to "  ",
+                ),
+                true,
+            ),
+            // build profile with a player output path
+            arrayOf<Any?>(
+                mutableMapOf(
+                    UnityConstants.PARAM_BUILD_PROFILE to profile,
+                    UnityConstants.PARAM_BUILD_PLAYER_PATH to "build/player.apk",
+                ),
+                false,
+            ),
+            // build profile with a custom build script
+            arrayOf<Any?>(
+                mutableMapOf(
+                    UnityConstants.PARAM_BUILD_PROFILE to profile,
+                    UnityConstants.PARAM_EXECUTE_METHOD to "BuildScript.Build",
+                ),
+                false,
+            ),
+            // build profile used to run tests only
+            arrayOf<Any?>(
+                mutableMapOf(
+                    UnityConstants.PARAM_BUILD_PROFILE to profile,
+                    UnityConstants.PARAM_RUN_EDITOR_TESTS to "true",
+                ),
+                false,
+            ),
+        )
+    }
+
+    @Test(dataProvider = "buildProfileOutputValidationData")
+    fun `player output path is required when a build profile is set`(
+        params: MutableMap<String, String>,
+        expectsInvalidProperty: Boolean,
+    ) {
+        val processor = UnityRunnerRunTypePropertiesProcessor()
+
+        val invalidProperties = processor.process(params)
+
+        val hasInvalidPlayerPath = invalidProperties.any { it.propertyName == UnityConstants.PARAM_BUILD_PLAYER_PATH }
+        Assert.assertEquals(hasInvalidPlayerPath, expectsInvalidProperty)
+    }
 }

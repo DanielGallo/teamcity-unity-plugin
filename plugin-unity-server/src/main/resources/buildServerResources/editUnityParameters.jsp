@@ -11,6 +11,7 @@
 <script type="text/javascript">
     var buildPlayerId = BS.Util.escapeId('${params.buildPlayer}');
     var buildProfileId = BS.Util.escapeId('${params.buildProfile}');
+    var executeMethodId = BS.Util.escapeId('${params.executeMethod}');
     var runTestsId = BS.Util.escapeId('${params.runEditorTests}');
 
     BS.UnityParametersForm = {
@@ -40,6 +41,8 @@
         updateElements: function () {
             var buildPlayer = $j(buildPlayerId).val();
             var buildProfile = $j(buildProfileId).val();
+            var executeMethod = $j(executeMethodId).val();
+            var runTests = $j(runTestsId).is(':checked');
             var $buildPlayerPath = $j('label[for="${params.buildPlayerPath}"]').closest('tr');
             if (buildPlayer || buildProfile) {
                 $buildPlayerPath.show();
@@ -47,7 +50,10 @@
                 $buildPlayerPath.hide();
                 BS.UnityParametersForm.clearInputValues($buildPlayerPath);
             }
-            $j(".tests").toggle($j(runTestsId).is(':checked'));
+            // With a build profile the output path is only mandatory when nothing else makes Unity build
+            var playerPathMandatory = !!buildPlayer || (!!buildProfile && !executeMethod && !runTests);
+            $buildPlayerPath.find('.mandatoryAsterix').toggle(playerPathMandatory);
+            $j(".tests").toggle(runTests);
 
             BS.MultilineProperties.updateVisible();
         }
@@ -56,7 +62,7 @@
     $j(document).on('change', buildPlayerId + "," + runTestsId, function () {
         BS.UnityParametersForm.updateElements();
     });
-    $j(document).on('input change', buildProfileId, function () {
+    $j(document).on('input change', buildProfileId + "," + executeMethodId, function () {
         BS.UnityParametersForm.updateElements();
     });
 </script>
